@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: pip install uv==0.11.*
+      - run: uv sync --frozen --all-extras --python ${{ matrix.python }}
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy
+      - run: uv run --no-sync pytest --cov=coldchain_agent --cov-fail-under=90
+      - run: uv run --no-sync coldchain eval
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: pip install uv==0.11.*
+      # The optional rerank extra is left out. See SECURITY.md.
+      - run: uv sync --frozen --extra aws --extra databricks --extra snowflake
+      - run: uv run --no-sync pip-audit --skip-editable
+      - run: uv run --no-sync python scripts/prepublish_check.py
+
+  deployment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - name: Terraform
+        working-directory: deploy/terraform
+        run: |
+          terraform fmt -check
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: Helm
+        run: |
+          helm lint deploy/helm/coldchain-agent \
+            --set image.repository=example/agent --set image.digest=sha256:0
+      - name: Build the image and ask it one question
+        run: |
+          docker build -t agent -f deploy/agentcore/Dockerfile .
+          docker run -d --name agent --read-only --tmpfs /tmp -p 8080:8080 \
+            -e AUDIT_KEY=only-for-this-ci-run-0123456789abcdef agent
+          for _ in $(seq 30); do curl -fs localhost:8080/ping && break; sleep 1; done
+          curl -fs localhost:8080/invocations -H 'Content-Type: application/json' \
+            -d '{"prompt":"How many shipments last month?"}' | tee /dev/stderr | grep -q answered

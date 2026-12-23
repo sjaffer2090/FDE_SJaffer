@@ -1,0 +1,58 @@
+# Each question names the chunks that answer it. "answers: []" means the corpus has no answer.
+- {split: tuning, question: "What temperature should vaccines be kept at?", answers: [vaccine-handling#temperature-range]}
+- {split: tuning, question: "What temperature do I set the trailer to for fresh fish?", answers: [seafood-handling#temperature-range]}
+- {split: tuning, question: "How long do I pre-cool before loading dairy?", answers: [dairy-handling#loading]}
+- {split: tuning, question: "Pre-cool time for a seafood load", answers: [seafood-handling#loading]}
+- {split: tuning, question: "The vaccine load went above 8 degrees, what now?", answers: [vaccine-handling#if-the-range-is-broken]}
+- {split: tuning, question: "Dairy was too warm for 40 minutes, can I still deliver it?", answers: [dairy-handling#if-the-range-is-broken]}
+- {split: tuning, question: "When must seafood be discarded?", answers: [seafood-handling#if-the-range-is-broken]}
+- {split: tuning, question: "How many years do we keep vaccine temperature logs?", answers: [vaccine-handling#paperwork]}
+- {split: tuning, question: "Which certificate travels with seafood?", answers: [seafood-handling#paperwork]}
+- {split: tuning, question: "How often are sensors calibrated?", answers: [sensor-maintenance#calibration]}
+- {split: tuning, question: "A sensor keeps repeating the same value", answers: [sensor-maintenance#frozen-readings]}
+- {split: tuning, question: "Readings are missing from one sensor", answers: [sensor-maintenance#battery]}
+- {split: tuning, question: "How do I replace a sensor on a trailer?", answers: [sensor-maintenance#swapping-a-sensor, sensor-maintenance#frozen-readings]}
+- {split: tuning, question: "A sensor was stolen from the depot", answers: [telemetry-security#device-keys]}
+- {split: tuning, question: "Why does the gateway reject a reading?", answers: [telemetry-security#rejected-readings, sensor-maintenance#swapping-a-sensor]}
+- {split: tuning, question: "How often do we rotate device keys?", answers: [telemetry-security#key-rotation]}
+- {split: tuning, question: "The cooling unit stopped on the highway", answers: [trailer-breakdown#cooling-unit-fails-on-the-road]}
+- {split: tuning, question: "What happens before a repaired trailer returns to service?", answers: [trailer-breakdown#after-the-repair]}
+- {split: tuning, question: "What causes short temperature spikes?", answers: [door-and-gate#door-seals]}
+- {split: tuning, question: "We have been waiting at the customer gate for an hour", answers: [door-and-gate#waiting-at-the-gate]}
+- {split: tuning, question: "What does a new carrier have to show?", answers: [carrier-onboarding#checks-before-the-first-load]}
+- {split: tuning, question: "How many spoiled shipments end a carrier trial?", answers: [carrier-onboarding#trial-period]}
+- {split: tuning, question: "Who pays for spoiled goods when the cooling failed?", answers: [claims#who-pays]}
+- {split: tuning, question: "How soon must a customer report spoilage?", answers: [claims#filing-a-claim]}
+- {split: tuning, question: "What is the parental leave policy?", answers: []}
+- {split: tuning, question: "How do I reset my email password?", answers: []}
+# Second batch of tuning questions.
+- {split: tuning, question: "Milk arrived at 7 degrees, can the customer take it?", answers: [dairy-handling#if-the-range-is-broken]}
+- {split: tuning, question: "What setting should the trailer have for a dairy load?", answers: [dairy-handling#temperature-range]}
+- {split: tuning, question: "Can vaccines be frozen?", answers: [vaccine-handling#temperature-range]}
+- {split: tuning, question: "Which documents go with a vaccine shipment?", answers: [vaccine-handling#paperwork]}
+- {split: tuning, question: "How high can we stack seafood boxes?", answers: [seafood-handling#loading]}
+- {split: tuning, question: "When should the sensor battery be changed?", answers: [sensor-maintenance#battery]}
+- {split: tuning, question: "Our sensor gets a bit more wrong every month", answers: [sensor-maintenance#slow-drift, sensor-maintenance#calibration]}
+- {split: tuning, question: "How many rejected readings open a security incident?", answers: [telemetry-security#rejected-readings]}
+- {split: tuning, question: "Someone broke into the depot, do the keys need rotating?", answers: [telemetry-security#key-rotation]}
+- {split: tuning, question: "How long will a closed trailer stay cold without cooling?", answers: [trailer-breakdown#cooling-unit-fails-on-the-road]}
+- {split: tuning, question: "How fast do we have to finish unloading?", answers: [door-and-gate#unloading]}
+- {split: tuning, question: "How often are carriers reviewed?", answers: [carrier-onboarding#reviews]}
+- {split: tuning, question: "What evidence does a spoilage claim need?", answers: [claims#evidence]}
+- {split: tuning, question: "Which hotels do we have a corporate rate with?", answers: []}
+- {split: tuning, question: "Who won the football match?", answers: []}
+# Held out: written after the last design change and scored without further tuning.
+- {split: held_out, question: "How cold must a yoghurt or milk load stay?", answers: [dairy-handling#temperature-range]}
+- {split: held_out, question: "Do vaccines need a gap to the wall?", answers: [vaccine-handling#loading]}
+- {split: held_out, question: "Prawns got to 6 degrees for three hours", answers: [seafood-handling#if-the-range-is-broken]}
+- {split: held_out, question: "How long must I store the log for a dairy load?", answers: [dairy-handling#paperwork]}
+- {split: held_out, question: "Sensor is off by one degree against the reference", answers: [sensor-maintenance#calibration]}
+- {split: held_out, question: "Do I have to register a new sensor?", answers: [sensor-maintenance#swapping-a-sensor]}
+- {split: held_out, question: "Are other sensors at risk if one is stolen?", answers: [telemetry-security#device-keys]}
+- {split: held_out, question: "Goods need moving to a replacement trailer", answers: [trailer-breakdown#moving-the-load]}
+- {split: held_out, question: "How often should door seals be inspected?", answers: [door-and-gate#door-seals]}
+- {split: held_out, question: "When does a carrier get a written warning?", answers: [carrier-onboarding#reviews]}
+- {split: held_out, question: "Is a claim valid without the temperature log?", answers: [claims#evidence]}
+- {split: held_out, question: "Goods were loaded too warm, who covers the cost?", answers: [claims#who-pays]}
+- {split: held_out, question: "How do I book a meeting room?", answers: []}
+- {split: held_out, question: "What is the share price today?", answers: []}

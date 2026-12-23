@@ -1,0 +1,26 @@
+image:
+  repository: ""  # Required, for example 123456789012.dkr.ecr.us-west-2.amazonaws.com/coldchain-agent
+  digest: ""      # Required, sha256:... A digest can't be moved to a different image, a tag can.
+
+replicas: 2
+
+agent:
+  role: analyst       # One release per role. The role never comes from the request.
+  bedrockModelId: ""  # Empty runs the offline planner.
+  auditBucket: ""     # S3 bucket with Object Lock. Strongly advised.
+  otlpEndpoint: ""    # For example http://otel-collector.observability:4318
+
+# A Kubernetes secret with the key AUDIT_KEY. Create it with External Secrets, not with Helm:
+# values passed to Helm are stored in the release history.
+existingSecret: coldchain-audit-key
+
+# Must match the service account in the Terraform pod identity association.
+serviceAccountName: coldchain-agent
+
+# Only pods with these labels, in the same namespace, may call the agent.
+allowedClientLabels:
+  coldchain.example/client: "true"
+
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {memory: 1Gi}

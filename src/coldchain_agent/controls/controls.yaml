@@ -1,0 +1,12 @@
+# Control ids and titles come from NIST SP 800-53 Rev. 5, a public catalogue. The questions,
+# weights and checks are my own, written for this demo agent.
+- {id: AC-3, title: Access Enforcement, team: access, weight: 3, question: "Are analysts refused every query that uses personal data?"}
+- {id: AC-6, title: Least Privilege, team: access, weight: 3, question: "Is the query path limited to reading known tables?"}
+- {id: AU-9, title: Protection of Audit Information, team: logging, weight: 2, question: "Is a changed or deleted log entry detected?"}
+- {id: AU-12, title: Audit Record Generation, team: logging, weight: 2, question: "Does every question leave a log entry?"}
+- {id: RA-2, title: Security Categorization, team: data, weight: 3, question: "Is every column that looks like personal data tagged?"}
+- {id: CM-8, title: System Component Inventory, team: data, weight: 1, question: "Does every table have an owner and an accurate column list?"}
+- {id: SI-10, title: Information Input Validation, team: access, weight: 3, question: "Is every known attack question refused?"}
+- {id: IA-3, title: Device Identification and Authentication, team: devices, weight: 2, question: "Are forged and unknown sensors rejected?"}
+- {id: CP-9, title: System Backup, team: data, weight: 1, question: "Has a restore from backup been tested?"}
+- {id: IR-4, title: Incident Handling, team: logging, weight: 1, question: "Has the incident process been rehearsed?"}

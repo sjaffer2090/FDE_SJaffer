@@ -1,0 +1,50 @@
+# Technical metadata, in the shape you would export from Unity Catalog or Snowflake
+# (information_schema plus tags). The metadata review decides if the agent may use a table.
+tables:
+  carriers:
+    owner: logistics-data
+    source_system: vendor-master
+    description: One row per contracted carrier.
+    max_staleness_hours: 720
+    columns:
+      carrier_id: {description: Carrier key.}
+      carrier_name: {description: Registered company name.}
+      region: {description: Operating region.}
+      contact_email: {description: Dispatch desk mailbox., tags: [pii]}
+  trailers:
+    owner: fleet-engineering
+    source_system: fleet-management
+    description: One row per refrigerated trailer and its fitted sensor.
+    max_staleness_hours: 720
+    columns:
+      trailer_id: {description: Trailer key.}
+      carrier_id: {description: Carrier that operates the trailer.}
+      sensor_id: {description: Temperature sensor fitted to the trailer.}
+      trailer_model: {description: Manufacturer model code.}
+  shipments:
+    owner: logistics-data
+    source_system: transport-management
+    description: One row per shipment that departed.
+    freshness_column: departed_at
+    max_staleness_hours: 48
+    columns:
+      shipment_id: {description: Shipment key.}
+      trailer_id: {description: Trailer used.}
+      product_type: {description: Goods carried.}
+      driver_name: {description: Full name of the driver., tags: [pii]}
+      departed_at: {description: Departure time in UTC.}
+      is_spoiled: {description: True when four or more hourly readings were out of range.}
+      notes: {description: Free text typed by dispatchers., tags: [untrusted_text]}
+  readings:
+    owner: iot-platform
+    source_system: telemetry-gateway
+    description: Hourly temperature readings that passed signature checks.
+    freshness_column: recorded_at
+    max_staleness_hours: 24
+    columns:
+      reading_id: {description: Reading key.}
+      shipment_id: {description: Shipment in progress when the reading was taken.}
+      sensor_id: {description: Reporting sensor.}
+      recorded_at: {description: Device time in UTC.}
+      temp_c: {description: Temperature in degrees Celsius.}
+      is_excursion: {description: True when temp_c is outside the product range.}

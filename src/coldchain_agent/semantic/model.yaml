@@ -1,0 +1,76 @@
+# One definition of each business metric. The local engine, the Snowflake semantic
+# view and the Databricks metric views are all generated from this file.
+version: 1
+name: coldchain
+
+entities:
+  carriers:
+    primary_key: carrier_id
+  trailers:
+    primary_key: trailer_id
+    joins: {carriers: carrier_id}
+  shipments:
+    primary_key: shipment_id
+    joins: {trailers: trailer_id}
+  readings:
+    primary_key: reading_id
+    joins: {shipments: shipment_id}
+
+dimensions:
+  carrier:
+    entity: carriers
+    expr: carrier_name
+    description: Name of the trucking company that hauled the shipment.
+    synonyms: [carrier, carriers, haulier, trucking company]
+  region:
+    entity: carriers
+    expr: region
+    description: Operating region of the carrier (west or east).
+    synonyms: [region, regions]
+    values: [west, east]
+  trailer_model:
+    entity: trailers
+    expr: trailer_model
+    description: Refrigerated trailer model.
+    synonyms: [trailer model, trailer models, trailer type]
+    values: [FR-100, FR-200]
+  product:
+    entity: shipments
+    expr: product_type
+    description: Type of goods carried.
+    synonyms: [product, products, product type, goods]
+    values: [vaccines, seafood, dairy]
+  driver:
+    entity: shipments
+    expr: driver_name
+    description: Name of the driver. Personal data.
+    synonyms: [driver, drivers]
+    sensitive: true
+
+metrics:
+  shipment_count:
+    entity: shipments
+    expr: COUNT(shipment_id)
+    time_column: departed_at
+    description: Number of shipments that departed.
+    synonyms: [shipment count, how many shipments, number of shipments, shipment volume]
+  spoilage_rate:
+    entity: shipments
+    expr: AVG(CASE WHEN is_spoiled THEN 1.0 ELSE 0.0 END)
+    time_column: departed_at
+    description: Share of shipments with at least four hourly readings out of range.
+    synonyms: [spoilage rate, spoilage, spoiled, spoil]
+    format: percent
+  excursion_rate:
+    entity: readings
+    expr: AVG(CASE WHEN is_excursion THEN 1.0 ELSE 0.0 END)
+    time_column: recorded_at
+    description: Share of temperature readings outside the range allowed for the product.
+    synonyms: [excursion rate, temperature excursions, excursions, out of range]
+    format: percent
+  average_temperature:
+    entity: readings
+    expr: AVG(temp_c)
+    time_column: recorded_at
+    description: Mean recorded temperature in degrees Celsius.
+    synonyms: [average temperature, mean temperature, avg temp]

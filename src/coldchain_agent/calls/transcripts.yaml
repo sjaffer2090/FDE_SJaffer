@@ -1,0 +1,45 @@
+# Invented calls to a trailer support line. "decision" is what an experienced agent should do.
+- id: compressor-stopped-vaccines
+  decision: send_replacement_trailer
+  turns:
+    - "Hi, it's the driver on trailer T04, my number is 415-555-0142."
+    - "The cooling unit just stopped on the highway."
+    - "I'm carrying vaccines. It went off about 60 minutes ago."
+    - "The display says 7 degrees."
+- id: compressor-stopped-early
+  decision: send_engineer
+  turns:
+    - "The cooling unit has died on me."
+    - "It's a dairy load, and it stopped 10 minutes ago."
+    - "It's reading 3 degrees right now."
+- id: smoke
+  decision: emergency
+  turns:
+    - "I've got a seafood load on."
+    - "There's smoke coming out of the cooling unit."
+- id: door-seal
+  decision: guide_by_phone
+  turns:
+    - "The cooling unit is running fine, but I get short temperature spikes."
+    - "It's dairy, showing 4 degrees at the moment."
+    - "The door seal looks torn."
+- id: stuck-sensor
+  decision: guide_by_phone
+  turns:
+    - "Everything is cooling normally, but the sensor keeps showing the same value."
+    - "I'm on a vaccine run. It has said 5 degrees all morning."
+- id: load-already-warm
+  decision: quarantine_load
+  turns:
+    - "I've got vaccines on board and the cooling unit is running."
+    - "But the trailer is at 11 degrees."
+- id: warm-and-stopped
+  decision: quarantine_load
+  turns:
+    - "The unit stopped working two hours ago, sorry, I only just noticed."
+    - "It's fresh seafood and it says 6 degrees."
+- id: vague
+  decision: ask_more
+  turns:
+    - "Hello, something is wrong with my trailer."
+    - "I don't know, it just doesn't look right."

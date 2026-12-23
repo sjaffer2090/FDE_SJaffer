@@ -1,0 +1,47 @@
+# Decisions
+
+## 1. The model picks from a list instead of writing SQL
+
+**Rejected:** letting the model write SQL against the raw tables.
+
+Generated SQL can be valid and still wrong, for example by joining readings to shipments and counting each shipment 12 times. Nobody notices, because the number looks normal. With a semantic layer, the worst mistake is choosing the wrong metric, and the answer shows which one was used.
+
+**Cost:** questions outside the model are refused until someone adds the metric.
+
+## 2. Answers are worded in code
+
+**Rejected:** giving the rows to the model for a friendly summary.
+
+A summary step adds cost and one more place for a number to change. A template can't misquote. For questions about documents, where wording matters, a model may answer, but only as short JSON that cites the passages it was given.
+
+**Cost:** the text is plain.
+
+## 3. Policy runs after planning, not in the prompt
+
+**Rejected:** telling the model which columns each role may see.
+
+A prompt is a request. Code is a control. One test replaces the planner with a hostile one and checks that access rules still hold.
+
+## 4. Separate roles for asking and approving
+
+The deployed runtime can pause a run but can't approve it. If it could, anyone who can ask could also approve.
+
+**Cost:** a real deployment needs a small approval service, which this repo does not include.
+
+## 5. NetworkX instead of a graph database
+
+The graph is small and rebuilt from the warehouse at start-up. A graph database would add a service to run without changing the answers. The point to revisit this is when the graph no longer fits in memory, or when several services need to write to it.
+
+## 6. "Not assessed" is a rating
+
+When the control review has no evidence, or a check crashes, it says so. Counting that as a fail punishes honest gaps. Counting it as a pass hides them. So the score covers only what was assessed, and coverage is always shown next to it.
+
+**Cost:** two numbers to explain instead of one.
+
+## 7. Dispatch rules are code
+
+The call assistant may use a model to pull facts from speech. The choice between an engineer, a replacement trailer and an emergency call is a short list of rules that an operations manager can read and correct.
+
+## 8. Save tokens before changing model
+
+Changing model means testing everything again. Fixing prompt order, sending fewer chunks and shortening the output do not. Fine-tuning comes last, because it adds a fixed monthly cost and may force a model change.
