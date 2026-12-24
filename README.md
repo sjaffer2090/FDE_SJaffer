@@ -29,6 +29,18 @@ uv run coldchain demo
      1 shipment note withheld as possible prompt injection.
 ```
 
+### See every use case on one page
+
+With [Docker Desktop](https://www.docker.com/products/docker-desktop/) running:
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:8000**. Each use case has a tab, and the last tab links to the deployment and delivery files. Press Ctrl+C to stop. Without Docker, `uv run coldchain web` serves the same page.
+
+![The demo page, on the data agent tab](docs/images/demo.png)
+
 ## How it works
 
 ```mermaid
@@ -92,8 +104,9 @@ The offline reranker sends 84% fewer tokens and stops guessing, but it loses one
 
 | Part | Status |
 | --- | --- |
-| Everything in `src/`, on synthetic data | Tested: 162 tests, 99% line coverage (`uv run --all-extras pytest`) |
+| Everything in `src/`, on synthetic data | Tested: 178 tests, 99% line coverage (`uv run --all-extras pytest`) |
 | AWS requests (Converse, Rerank, batch) | Checked against the AWS SDK's own request definitions, with canned replies |
+| Demo page | Server tested over HTTP. Each tab checked once in Chromium, with no browser test in CI |
 | Container image | Built and run read-only as a normal user, answering over HTTP |
 | Terraform and Helm | Validated with their own tools. Not applied to a live account |
 | AgentCore | Entry point tested over HTTP. Not deployed |

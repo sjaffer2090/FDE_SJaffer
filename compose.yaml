@@ -1,0 +1,16 @@
+# The demo page, with a tab for each use case: docker compose up --build
+# Then open http://localhost:8000. If that port is taken, set WEB_PORT first.
+services:
+  web:
+    image: coldchain
+    build:
+      context: .
+      dockerfile: deploy/agentcore/Dockerfile
+    command: ["/app/.venv/bin/coldchain", "web", "--host", "0.0.0.0"]
+    # The page has no login, so publish it on this computer only.
+    ports: ["127.0.0.1:${WEB_PORT:-8000}:8000"]
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

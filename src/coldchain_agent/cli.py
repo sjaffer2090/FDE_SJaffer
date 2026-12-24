@@ -29,6 +29,7 @@ from .rag.retriever import CrossEncoderReranker, Retriever, load_corpus
 from .security.policy import ROLES
 from .semantic.export import to_databricks, to_snowflake
 from .semantic.model import load_model
+from .web.server import serve
 
 
 def _show(value: Any) -> None:
@@ -181,6 +182,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="coldchain", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("demo", help="walk through the agent end to end")
+    web_parser = commands.add_parser("web", help="open every use case on one local web page")
+    web_parser.add_argument("--host", default="127.0.0.1", help="0.0.0.0 only inside a container")
+    web_parser.add_argument("--port", type=int, default=8000)
     commands.add_parser("eval", help="run the evaluation gate")
     commands.add_parser("metadata", help="run the metadata review on a flawed catalog")
     commands.add_parser("iot", help="run the telemetry security demo")
@@ -207,6 +211,8 @@ def main() -> None:
 
     if args.command == "ask":
         ask(args.question, args.role)
+    elif args.command == "web":
+        serve(args.host, args.port)
     elif args.command == "rag":
         rag(args.reranker)
     elif args.command == "controls":
