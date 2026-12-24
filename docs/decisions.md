@@ -28,6 +28,8 @@ The deployed runtime can pause a run but can't approve it. If it could, anyone w
 
 **Cost:** a real deployment needs a small approval service, which this repo does not include.
 
+The local demo page is the exception: there, one person plays both parts. It has no login, so it answers only on the computer it runs on. Never put it on a network.
+
 ## 5. NetworkX instead of a graph database
 
 The graph is small and rebuilt from the warehouse at start-up. A graph database would add a service to run without changing the answers. The point to revisit this is when the graph no longer fits in memory, or when several services need to write to it.

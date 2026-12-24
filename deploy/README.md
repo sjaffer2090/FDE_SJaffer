@@ -2,6 +2,7 @@
 
 | Target | Folder | Checked how |
 | --- | --- | --- |
+| Demo page, local only | [`compose.yaml`](../compose.yaml) | Started in CI and asked one question |
 | Container image | [`agentcore/Dockerfile`](agentcore/Dockerfile) | Built and run in CI, read-only and as a normal user |
 | AWS Bedrock AgentCore | [`agentcore/`](agentcore/README.md) | Entry point tested over HTTP |
 | AWS around an existing EKS cluster | [`terraform/`](terraform) | `terraform validate` |
