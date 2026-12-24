@@ -8,7 +8,7 @@ The customer, **Larkspur Cold Chain**, is fictional. It moves vaccines, seafood 
 
 ## Try it in two minutes
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/). You do not need a cloud account or an API key.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/). You do not need a cloud account or an API key. uv uses Python 3.13 for this project and downloads it if you do not have it.
 
 ```bash
 git clone https://github.com/sjaffer2090/FDE_SJaffer.git
