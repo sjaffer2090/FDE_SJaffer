@@ -188,6 +188,38 @@ def test_sensors(call):
     assert call("sensor_benchmark")["spike"] > 0.8
 
 
+def test_document_review(call):
+    samples = {d["id"]: d["text"] for d in call("options")["documents"]}
+    assert call("read_document", text=samples["clean"])["status"] == "filed"
+    first = call("read_document", text=samples["letter-for-digit"])
+    assert [f["name"] for f in first["fields"] if f["doubtful"]] == ["shipment_id"]
+    answer = {"review_id": first["review_id"], "reviewer": "quality", "decision": "file"}
+    # A bad correction is questioned again, under the same id.
+    again = call("review_document", **answer, corrections={"shipment_id": "nonsense"})
+    assert again["status"] == "waiting" and again["review_id"] == first["review_id"]
+    done = call("review_document", **answer, corrections={"shipment_id": "SH0016"})
+    assert done["status"] == "filed" and done["record"]["shipment_id"] == "SH0016"
+    assert call("document_benchmark")["missed"] == 1
+
+
+def test_incident_review(call):
+    assert "no incident" in call("investigate", 400, name="x")["error"]
+    found = call("investigate", name="cooling-died")
+    assert found["cause"] == "cooling_failure" and found["rounds"][-1]["objection"] == ""
+    done = call("decide_incident", review_id=found["review_id"], approver="ops", approve=True)
+    assert done["status"] == "approved"
+    assert call("incident_benchmark")["team"]["wrong"] == 0
+
+
+def test_assistant_calls_go_through_mcp(call):
+    assert len(call("assistant_tools")) == 4
+    query = {"metric": "spoilage_rate", "dimensions": ["driver"]}
+    for role, status in (("analyst", "refused"), ("ops_lead", "needs_approval")):
+        reply = call("assistant_call", tool="query_metric", arguments=query, role=role)
+        assert reply["status"] == status
+    assert "metric" in call("assistant_call", tool="query_metric", arguments={})["error"]
+
+
 def test_call_and_health(call):
     turns = call("call", lines=["My number is 415-555-0142.", "There is smoke."])
     assert "[phone]" in turns[0]["line"] and turns[-1]["decision"] == "emergency"

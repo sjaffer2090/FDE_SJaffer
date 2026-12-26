@@ -21,6 +21,9 @@ ROOT = Path(__file__).parent.parent
         (["controls"], "sign-off by internal-audit: approved"),
         (["controls", "--with-gaps"], "CM-8"),
         (["call"], "send_replacement_trailer"),
+        (["documents"], "4 caught, 1 missed"),
+        (["incident"], "cause: cooling failure"),
+        (["incident", "no-paperwork"], "cause: not proven"),
     ],
 )
 def test_commands_run(monkeypatch, capsys, arguments, expected):

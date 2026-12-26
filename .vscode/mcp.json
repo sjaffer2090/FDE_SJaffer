@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "coldchain": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--directory", "${workspaceFolder}", "coldchain", "mcp", "--role", "analyst"]
+    }
+  }
+}

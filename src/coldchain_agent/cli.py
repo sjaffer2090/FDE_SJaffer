@@ -17,15 +17,22 @@ from .cost.batch import report_records, write_jsonl
 from .cost.finetune import break_even, training_examples, write_dataset
 from .cost.simulate import compare as compare_costs
 from .data import AS_OF, build_database
+from .documents.intake import benchmark as benchmark_intake
+from .documents.intake import build_intake, load_documents
 from .evals.runner import load_cases
 from .evals.runner import run as run_evals
+from .incidents.team import benchmark as benchmark_team
+from .incidents.team import build_team
+from .incidents.team import load_cases as load_incidents
 from .iot.anomaly import benchmark
 from .iot.gateway import Gateway, Reading, device_key, sign
+from .mcp_server import build_server
 from .metadata.review import build_review, load_catalog, with_seeded_gaps
 from .observability import configure, render_dashboard, summarise
 from .planner import EstimatingPlanner
 from .rag.evaluate import compare as compare_retrieval
 from .rag.retriever import CrossEncoderReranker, Retriever, load_corpus
+from .security.audit import AuditLog
 from .security.policy import ROLES
 from .semantic.export import to_databricks, to_snowflake
 from .semantic.model import load_model
@@ -149,6 +156,43 @@ def call(name: str) -> None:
             print(f"      say: {suggestion.guidance} [{suggestion.sources[0]}]")
 
 
+def documents() -> None:
+    con = build_database()
+    intake = build_intake(con, AuditLog(secrets.token_bytes(32)))
+    for document in load_documents():
+        config = {"configurable": {"thread_id": document["id"]}}
+        result = intake.invoke({"text": document["text"]}, config)
+        if "__interrupt__" not in result:
+            print(f"{document['id']:20} filed without review")
+            continue
+        request = result["__interrupt__"][0].value
+        print(f"{document['id']:20} waits for a person")
+        for problem in [f["reason"] for f in request["fields"]] + request["warnings"]:
+            print(f"{'':20}   {problem}")
+    r = benchmark_intake(con)
+    print(
+        f"\n{r['untouched']} of {r['documents']} documents needed nobody. {r['misread']} of "
+        f"{r['fields']} fields were misread: {r['caught']} caught, {r['missed']} missed."
+    )
+
+
+def incident(name: str) -> None:
+    agent = demo_agent(secrets.token_bytes(32))
+    case = next(c for c, _ in load_incidents() if c.id == name)
+    result = build_team(agent).invoke({"case": case}, {"configurable": {"thread_id": name}})
+    for member, objection in zip(result["asked"], result["objections"], strict=True):
+        for finding in result["findings"]:
+            if finding.agent == member:
+                print(f"{member:11} {finding.statement} [{finding.source}]")
+        print(f"{'challenger':11} {objection or 'No objection.'}")
+    print(f"\ncause: {(result['cause'] or 'not proven').replace('_', ' ')}")
+    for action in result["actions"]:
+        print(f"waiting for approval: {action}")
+    print("\nall sample incidents:")
+    for who, counts in benchmark_team(agent).items():
+        print(f"{who:11}", ", ".join(f"{n} {word}" for word, n in counts.items()))
+
+
 def dashboard(path: Path) -> None:
     spans = configure(keep_in_memory=True)
     agent = demo_agent(secrets.token_bytes(32), EstimatingPlanner(load_model()))
@@ -197,6 +241,12 @@ def main() -> None:
     call_parser = commands.add_parser("call", help="replay a support call with live suggestions")
     calls = [c["id"] for c in load_calls()]
     call_parser.add_argument("name", nargs="?", choices=calls, default=calls[0])
+    commands.add_parser("documents", help="read sample delivery notes and flag doubtful fields")
+    incident_parser = commands.add_parser("incident", help="let a team of agents find a cause")
+    incidents = [c.id for c, _ in load_incidents()]
+    incident_parser.add_argument("name", nargs="?", choices=incidents, default=incidents[0])
+    mcp_parser = commands.add_parser("mcp", help="serve the data to an AI assistant over stdio")
+    mcp_parser.add_argument("--role", choices=sorted(ROLES), default="analyst")
     dashboard_parser = commands.add_parser("dashboard", help="trace a run and write a dashboard")
     dashboard_parser.add_argument("--output", type=Path, default=Path("out/dashboard.html"))
     rag_parser = commands.add_parser("rag", help="compare retrieval with and without reranking")
@@ -219,6 +269,11 @@ def main() -> None:
         controls(args.with_gaps)
     elif args.command == "call":
         call(args.name)
+    elif args.command == "incident":
+        incident(args.name)
+    elif args.command == "mcp":
+        # Standard output now belongs to the protocol, so nothing here may print.
+        build_server(demo_agent(secrets.token_bytes(32)), args.role).run()
     elif args.command == "dashboard":
         dashboard(args.output)
     elif args.command == "reports":
@@ -232,7 +287,14 @@ def main() -> None:
         _show(report)
         raise SystemExit(0 if report["passed"] else 1)
     else:
-        {"demo": demo, "metadata": metadata, "iot": iot, "cost": cost}[args.command]()
+        plain = {
+            "demo": demo,
+            "metadata": metadata,
+            "iot": iot,
+            "cost": cost,
+            "documents": documents,
+        }
+        plain[args.command]()
 
 
 if __name__ == "__main__":

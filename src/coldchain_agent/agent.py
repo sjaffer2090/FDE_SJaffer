@@ -21,7 +21,7 @@ from .data import AS_OF, build_database
 from .knowledge_graph import KnowledgeGraph
 from .metadata.review import Catalog, load_catalog, trusted_tables
 from .observability import traced, tracer
-from .planner import Planner, RulePlanner
+from .planner import Plan, Planner, RulePlanner
 from .rag.retriever import Chunk, Retriever, load_corpus
 from .security import prompt_guard, sql_guard
 from .security.audit import AuditLog, AuditSink
@@ -85,6 +85,8 @@ class DataAgent:
         return {}
 
     def _plan(self, state: AgentState) -> AgentState:
+        if any(state.get(k) for k in ("query", "sensor_id", "search_documents")):
+            return {}  # The caller sent a finished plan. It is authorised like any other.
         plan = self.planner.plan(state["question"])
         if plan.metric_query:
             return {"query": plan.metric_query.model_dump()}
@@ -260,11 +262,19 @@ class DataAgent:
         )
         return {**output, "thread_id": thread_id}
 
-    def ask(self, question: str, role: str) -> dict[str, Any]:
+    def ask(self, question: str, role: str, plan: Plan | None = None) -> dict[str, Any]:
+        """Answer a question. Another program may send its own typed plan and skip the planner."""
         thread_id = str(uuid.uuid4())
+        state: AgentState = {"question": question, "role": role}
+        if plan and plan.metric_query:
+            state["query"] = plan.metric_query.model_dump()
+        elif plan and plan.sensor_id:
+            state["sensor_id"] = plan.sensor_id
+        elif plan:
+            state["search_documents"] = plan.search_documents
         config = {"configurable": {"thread_id": thread_id}}
         with tracer().start_as_current_span("invoke_agent") as span:
-            result = self.graph.invoke({"question": question, "role": role}, config)
+            result = self.graph.invoke(state, config)
             reply = self._finish(result, thread_id)
             span.set_attributes(
                 {

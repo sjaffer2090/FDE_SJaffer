@@ -38,10 +38,10 @@ class KnowledgeGraph:
             "SELECT carrier_id, carrier_name FROM carriers"
         ).fetchall():
             add("carrier", carrier_id, name=name)
-        for trailer_id, carrier_id, sensor_id in con.execute(
-            "SELECT trailer_id, carrier_id, sensor_id FROM trailers"
+        for trailer_id, carrier_id, sensor_id, trailer_model in con.execute(
+            "SELECT trailer_id, carrier_id, sensor_id, trailer_model FROM trailers"
         ).fetchall():
-            trailer = add("trailer", trailer_id)
+            trailer = add("trailer", trailer_id, model=trailer_model)
             link(add("sensor", sensor_id), trailer, relation="fitted_to")
             link(trailer, f"carrier:{carrier_id}", relation="operated_by")
         for shipment_id, trailer_id, product, notes in con.execute(
