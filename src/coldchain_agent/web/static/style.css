@@ -108,6 +108,8 @@ tr:hover .bar { opacity: .8; }
 .flow b { display: block; font-size: 13px; color: var(--soft); font-weight: 500; }
 .flow span { display: block; overflow-wrap: anywhere; }
 
+.rounds { margin: 0 0 12px; padding-left: 22px; }
+.rounds li { margin-bottom: 10px; }
 .turn { margin: 0 0 14px; }
 .turn .said { font-size: 16px; }
 .turn .hint { margin: 4px 0 0 16px; }

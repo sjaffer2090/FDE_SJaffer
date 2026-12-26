@@ -47,3 +47,25 @@ The call assistant may use a model to pull facts from speech. The choice between
 ## 8. Save tokens before changing model
 
 Changing model means testing everything again. Fixing prompt order, sending fewer chunks and shortening the output do not. Fine-tuning comes last, because it adds a fixed monthly cost and may force a model change.
+
+## 9. The model's confidence is not evidence
+
+**Rejected:** sending a field to a person when the model reports low confidence.
+
+A model can be sure and wrong. The document intake asks questions that code can answer, such as whether the shipment exists and whether its carrier matches.
+
+**Cost:** a wrong value that nothing can contradict gets through. The pallet count in the samples shows this. The fix is another source to compare with, not a better prompt.
+
+## 10. A team of agents only where the data is split
+
+**Rejected:** one agent with every tool, and agents that chat with each other.
+
+The incident team exists because the temperature curve alone can't separate a dead cooling unit from a drifting sensor. The specialists pass typed findings, not messages, so a hostile driver's note can't travel from one agent to the next. The rest of this repo uses one agent, because one is enough.
+
+**Cost:** more steps, and a scoring rule that an expert has to maintain.
+
+## 11. The assistant brings the question, not the permissions
+
+The MCP server could have exposed the database. Instead it exposes the governed metrics, with the role fixed at start-up and no tool that approves.
+
+**Cost:** an assistant can't explore the raw tables.

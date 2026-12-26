@@ -6,6 +6,7 @@ deployment, where asking and approving need separate, signed-in people (docs/dec
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import math
 import random
@@ -16,6 +17,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, Literal
 
 from langgraph.types import Command
+from mcp import Client
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic import Field, validate_call
 
@@ -29,10 +31,16 @@ from ..cost.prompt import MAX_ANSWER_TOKENS, build_request
 from ..cost.simulate import Day
 from ..cost.simulate import compare as compare_costs
 from ..data import AS_OF
+from ..documents.intake import FIELDS, NEEDS_REVIEW, build_intake, load_documents
+from ..documents.intake import benchmark as benchmark_intake
 from ..evals.runner import load_cases
 from ..evals.runner import run as run_evals
+from ..incidents.team import benchmark as benchmark_team
+from ..incidents.team import build_team
+from ..incidents.team import load_cases as load_incidents
 from ..iot.anomaly import benchmark, detect, simulate
 from ..iot.gateway import Gateway, Reading, device_key, sign
+from ..mcp_server import build_server
 from ..metadata.review import build_review, load_catalog, with_seeded_gaps
 from ..observability import summarise
 from ..planner import EstimatingPlanner
@@ -95,6 +103,8 @@ class Demo:
             raise ValueError("This review is no longer waiting. Run it again.")
         graph, config = self._paused.pop(review_id)
         result: dict[str, Any] = graph.invoke(Command(resume=answer), config)
+        if "__interrupt__" in result:  # The answer raised a new question.
+            self._paused[review_id] = (graph, config)
         return result
 
     # Agent -----------------------------------------------------------------
@@ -118,6 +128,9 @@ class Demo:
             "columns": {n: list(t.columns) for n, t in self._catalog.tables.items()},
             "sensors": [f"S{n:02d}" for n in range(1, 13)],
             "calls": [{"id": c["id"], "turns": c["turns"]} for c in load_calls()],
+            "documents": [{k: d[k] for k in ("id", "about", "text")} for d in load_documents()],
+            "document_fields": list(FIELDS),
+            "incidents": [case.model_dump() for case, _ in load_incidents()],
         }
 
     def _with_steps(self, reply: dict[str, Any]) -> dict[str, Any]:
@@ -426,6 +439,99 @@ class Demo:
             suggestion = assistant.hear(line).model_dump()
             heard.append({"line": assistant.lines[-1], **suggestion})
         return heard
+
+    # Documents to records --------------------------------------------------
+
+    def _intake(self, review_id: str, result: dict[str, Any]) -> dict[str, Any]:
+        waiting = "__interrupt__" in result
+        return {
+            "review_id": review_id if waiting else None,
+            "status": "waiting" if waiting else result["status"],
+            "warnings": result["warnings"],
+            "fields": [
+                {**f.model_dump(), "doubtful": f.status in NEEDS_REVIEW} for f in result["fields"]
+            ],
+            "record": result.get("record"),
+        }
+
+    @action
+    def read_document(self, text: Text) -> dict[str, Any]:
+        graph = build_intake(self.agent.con, self.agent.audit)
+        return self._intake(*self._pause(graph, {"text": text}))
+
+    @action
+    def review_document(
+        self,
+        review_id: Name,
+        reviewer: Name,
+        decision: Literal["file", "reject"],
+        corrections: dict[Name, Annotated[str, Field(max_length=100)]] = {},  # noqa: B006
+    ) -> dict[str, Any]:
+        answer = {"reviewer": reviewer, "decision": decision, "corrections": corrections}
+        return self._intake(review_id, self._resume(review_id, answer))
+
+    @action
+    def document_benchmark(self) -> dict[str, int]:
+        return benchmark_intake(self.agent.con)
+
+    # Incidents -------------------------------------------------------------
+
+    @action
+    def investigate(self, name: Name) -> dict[str, Any]:
+        case = next((c for c, _ in load_incidents() if c.id == name), None)
+        if case is None:
+            raise ValueError("There is no incident with that name.")
+        review_id, result = self._pause(build_team(self.agent), {"case": case})
+        return {
+            "review_id": review_id,
+            "out_of_range": case.out_of_range,
+            "rounds": [
+                {
+                    "agent": member,
+                    "findings": [f.model_dump() for f in result["findings"] if f.agent == member],
+                    "objection": objection,
+                }
+                for member, objection in zip(result["asked"], result["objections"], strict=True)
+            ],
+            **{k: result[k] for k in ("cause", "scores", "actions", "procedures")},
+        }
+
+    @action
+    def decide_incident(self, review_id: Name, approver: Name, approve: bool) -> dict[str, Any]:
+        answer = {"decision": "approve" if approve else "decline", "approver": approver}
+        return {"status": self._resume(review_id, answer)["status"]}
+
+    @action
+    def incident_benchmark(self) -> dict[str, Any]:
+        return benchmark_team(self.agent)
+
+    # MCP -------------------------------------------------------------------
+
+    @action
+    def assistant_tools(self) -> list[dict[str, Any]]:
+        async def read() -> list[dict[str, Any]]:
+            async with Client(build_server(self.agent)) as client:
+                tools = (await client.list_tools()).tools
+                return [
+                    {"name": t.name, "description": t.description, "input": t.input_schema}
+                    for t in tools
+                ]
+
+        return asyncio.run(read())
+
+    @action
+    def assistant_call(
+        self, tool: Name, arguments: dict[str, Any], role: RoleName = "analyst"
+    ) -> dict[str, Any]:
+        """Call a tool as an assistant would, through a real MCP client and server."""
+
+        async def call() -> dict[str, Any]:
+            async with Client(build_server(self.agent, role)) as client:
+                result = await client.call_tool(tool, arguments)
+                text = "".join(getattr(c, "text", "") for c in result.content)
+                return {"error": text} if result.is_error else dict(result.structured_content or {})
+
+        return asyncio.run(call())
 
     # Observability ---------------------------------------------------------
 

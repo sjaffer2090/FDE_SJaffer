@@ -67,6 +67,9 @@ The main idea is that **the language model chooses, and code decides**. The mode
 | Metadata evaluation that gates the agent | `uv run coldchain metadata` | [`metadata/`](src/coldchain_agent/metadata) |
 | Knowledge graph for impact and lineage | part of `demo` | [`knowledge_graph.py`](src/coldchain_agent/knowledge_graph.py) |
 | RAG: retrieve wide, rerank, send little | `uv run coldchain rag` | [`rag/`](src/coldchain_agent/rag) |
+| Document intake: check what the AI read, ask a person about the rest | `uv run coldchain documents` | [`documents/`](src/coldchain_agent/documents) |
+| Multi-agent team that finds why a load got warm | `uv run coldchain incident` | [`incidents/`](src/coldchain_agent/incidents) |
+| MCP server: governed data for Claude, VS Code and others | [guide](docs/mcp.md) | [`mcp_server.py`](src/coldchain_agent/mcp_server.py) |
 | AI control scoring on public NIST controls | `uv run coldchain controls` | [`controls/`](src/coldchain_agent/controls) |
 | Live call assistant with a dispatch decision | `uv run coldchain call` | [`calls/`](src/coldchain_agent/calls) |
 | OpenTelemetry tracing and dashboard | `uv run coldchain dashboard` | [`observability.py`](src/coldchain_agent/observability.py) |
@@ -98,15 +101,28 @@ The offline reranker sends 84% fewer tokens and stops guessing, but it loses one
 
 ![Dashboard with cost, latency and quality](docs/images/dashboard.png)
 
+**Document intake, on 8 invented delivery notes.** 3 were filed without a person. The reader got 5 of 48 fields wrong, and the checks caught 4. The fifth is a pallet count that nothing in the warehouse can contradict.
+
+**Incident team, on 8 invented incidents:**
+
+| | Right | Wrong | Not sure |
+| --- | --- | --- | --- |
+| One agent, temperature curve only | 5 | 2 | 1 |
+| Team with a challenger | 6 | 0 | 2 |
+
+I wrote the documents and incidents together with the rules. They show how the checks behave, not how accurate they would be on real cases.
+
 **Token cost, one simulated day:** $7.12 before and $0.74 after, on the same model. This is an estimate for a workload that I made up, not a bill. [Method and assumptions](docs/token-cost.md).
 
 ## What has and has not been tested
 
 | Part | Status |
 | --- | --- |
-| Everything in `src/`, on synthetic data | Tested: 178 tests, 99% line coverage (`uv run --all-extras pytest`) |
+| Everything in `src/`, on synthetic data | Tested: 239 tests, 99% line coverage (`uv run --all-extras pytest`) |
 | AWS requests (Converse, Rerank, batch) | Checked against the AWS SDK's own request definitions, with canned replies |
 | Demo page | Server tested over HTTP. Each tab checked once in Chromium, with no browser test in CI |
+| MCP server | Called by a real MCP client, in memory and as a separate process. Not yet tried inside Claude Desktop or VS Code |
+| Document reader and incident lead | Offline rules. A Bedrock document reader is included and checked against the AWS SDK, but not run on a live model |
 | Container image | Built and run read-only as a normal user, answering over HTTP |
 | Terraform and Helm | Validated with their own tools. Not applied to a live account |
 | AgentCore | Entry point tested over HTTP. Not deployed |
@@ -121,7 +137,7 @@ The offline reranker sends 84% fewer tokens and stops guessing, but it loses one
 - [Architecture](docs/architecture.md)
 - [Decisions and rejected options](docs/decisions.md)
 - [Threat model](docs/threat-model.md), mapped to the OWASP Top 10 for Agentic Applications
-- [Token cost](docs/token-cost.md) and [RAG](docs/rag.md)
+- [Token cost](docs/token-cost.md), [RAG](docs/rag.md) and [MCP](docs/mcp.md)
 
 ## About me
 

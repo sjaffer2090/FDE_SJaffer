@@ -69,6 +69,32 @@ flowchart LR
 
 It reuses the document search and the redaction. The eight sample calls were written together with the rules, so they show the behaviour and do not measure accuracy on real speech.
 
+## Document intake
+
+```mermaid
+flowchart LR
+    T[Text of the page] --> R[Reader copies values] --> C{Checks in code}
+    C -- all fine --> F[File the record]
+    C -- doubtful --> P[Person corrects or accepts] --> C
+```
+
+The reader returns each value with the words it came from. Code then asks three questions: is it on the page, is it well formed, and does it agree with the warehouse? A correction goes through the same checks, so a reviewer's typing mistake is caught too. A value can only be accepted against the warehouse if the reviewer was shown that exact difference.
+
+## The incident team
+
+```mermaid
+flowchart LR
+    L[Lead] --> S[One specialist:<br/>telemetry, operations or equipment] --> C{Challenger}
+    C -- objection --> L
+    C -- none, or nobody left to ask --> A[Proposed actions] --> H[Person approves]
+```
+
+Each specialist sees only its own data and works at most once, so the loop always ends. The challenger wants two independent sources, a test of every rival cause and a clear lead. If it isn't satisfied, the team says that the cause is not proven.
+
+## AI assistants
+
+The [MCP server](mcp.md) hands an assistant's typed query to the same agent. It skips only the planner, because the assistant has already chosen the metric.
+
 ## Known limits
 
 - Paused approvals are held in memory. The audit log can go to S3, but approvals need a durable LangGraph checkpointer before real use.

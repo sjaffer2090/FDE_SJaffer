@@ -11,6 +11,7 @@ from coldchain_agent.adapters.snowflake import CortexAnalyst
 from coldchain_agent.cost.batch import submit
 from coldchain_agent.cost.prompt import BedrockAnswerer
 from coldchain_agent.data import AS_OF
+from coldchain_agent.documents.intake import BedrockReader, Reading
 from coldchain_agent.planner import BedrockPlanner
 from coldchain_agent.rag.retriever import BedrockReranker, load_corpus
 from coldchain_agent.security.audit import AuditLog
@@ -53,6 +54,14 @@ def test_converse_requests_match_the_aws_api(aws, model):
     text = '{"found":false,"answer":"","sources":[]}'
     client = aws("bedrock-runtime", "converse", converse_response([{"text": text}]))
     assert not BedrockAnswerer(client, "m").answer("q", load_corpus()[:1], AS_OF).found
+    reading = '{"value":"18","quote":"Pallets: 18"}'
+    client = aws(
+        "bedrock-runtime",
+        "converse",
+        converse_response([{"text": f'{{"pallets":{reading},"carrier":null}}'}]),
+    )
+    read = BedrockReader(client, "m").read("Pallets: 18")
+    assert read == {"pallets": Reading(value="18", quote="Pallets: 18")}
 
 
 def test_rerank_request_matches_the_aws_api(aws):
